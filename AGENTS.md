@@ -1,0 +1,72 @@
+# Homecraft Launcher — контекст проекта
+
+Самописный лаунчер для моего Minecraft-сервера **Homecraft** (1.21.1, NeoForge 21.1.267, `online-mode=false`). Три фронтенда вокруг одного Go-движка плюс Android-компаньон.
+
+- Каталог: `~/HomecraftLauncher` (git-репозиторий, ветка `main`).
+- Публичный репозиторий: https://github.com/albert-moskow/Homecraft_Launcher
+- Готовые сборки: https://github.com/albert-moskow/Homecraft_Launcher/releases/tag/v1.0.0 (`.exe`, `.apk`, `.dmg` + `.sha256`).
+- Исходное состояние до переписывания — коммит `86e3a95`, если нужно сравнить.
+
+## Что делает
+
+Скачивает Java 21 (Temurin), официальный клиент 1.21.1, NeoForge 21.1.267, библиотеки и ресурсы, кладёт 24 мода из `bundle.zip`, затем запускает игру сразу на нужный сервер. Игроку остаётся ник, регион и память — Prism, официальный лаунчер и заранее установленная Java не нужны.
+
+Адреса: `homecraft.p7z.ru` (из РФ, по умолчанию), `vivo-figurine.tun.ply.gg` (не из РФ, порт приходит из DNS SRV), старый `192.168.1.149:25565` мигрирует автоматически. Проверка статуса на сайте — `millida.net/tools/status-servera`.
+
+## Состав
+
+| Файл | Роль |
+|---|---|
+| `launcher.go` | Движок: загрузка, проверка хешей, распаковка, аргументы JVM, запуск. Тег `!macsetup` |
+| `main_windows.go` | Интерфейс Windows: нативный Win32 без CGO и WebView2. Тег `windows` |
+| `main_darwin.go` | Движок macOS: команды `--play`, `--prepare`, `--install`. Тег `darwin && !macsetup` |
+| `setup_mac.go` | Установщик `.dmg` с вложенным `.app`. Тег `darwin && macsetup` |
+| `setup_windows.go` | Установщик EXE: копирование в `%LOCALAPPDATA%`, ярлыки через PowerShell |
+| `launcher_mac.applescript` | Диалоги Mac (выбор региона, ник, память) |
+| `lock_darwin.go`, `lock_other.go`, `platform_other.go` | Блокировка повторного запуска, скрытие консоли |
+| `export_pack.py` | Сборка снимка модов на сервере из `~/mc/data` |
+| `android/` | Приложение-компаньон (Gradle 8.11.1 + AGP 8.7.3 + Kotlin 2.0.21) |
+
+Android: `package ru.p7z.homecraft.companion`, `minSdk 26`, `compileSdk 35`. `ServerPing.kt` — проверка сервера по протоколу Java Edition (TCP + SRV через DNS-over-HTTPS), `MainActivity.kt` — экран. Сам клиент на Android запускает PojavLauncher (`net.kdt.pojavlaunch`); наше приложение только готовит данные, качает установщик NeoForge (с проверкой SHA-1) и открывает его.
+
+## Сборка и проверки
+
+```sh
+export PATH=/opt/homebrew/bin:$PATH
+go test -count=1 ./...                     # движок, валидация входа, снимок модов
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-H=windowsgui -s -w' -o dist/HomecraftLauncher.exe .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-H=windowsgui -s -w -X main.setupBuild=yes' -o dist/HomecraftSetup.exe .
+bash build-mac.sh                           # dist/macos/HomecraftSetup.dmg
+bash build-android.sh                       # dist/android/Homecraft.apk
+(cd android && ./gradlew testDebugUnitTest) # протокол проверки сервера на JVM
+```
+
+Тулчейн на этом Mac: Go 1.27 (`/opt/homebrew/bin/go`), JDK 17 (`/usr/libexec/java_home -v 17`), Android SDK (`/opt/homebrew/share/android-commandlinetools`), `adb` из Homebrew.
+
+## Грабли, на которые уже наступали
+
+* **`bundle.zip` (118 МБ) в git не входит** (`*.zip` в `.gitignore`) — без него Go-сборки не проходят из-за `//go:embed`. Новый снимок: `python3 export_pack.py > bundle.new.zip` **на сервере из `~/mc/data`**, проверить и положить в проект как `bundle.zip`.
+* В одном пакете два `main()` — сборки разведены тегами (`macsetup`, `!macsetup`). Без тегов macOS вообще не компилируется.
+* `dist/` в `.gitignore`: бинарники распространяются только через GitHub Release.
+* `.dmg` весит ~460 МБ, потому что снимок модов вложен дважды — по разу на каждую архитектуру. Если станет мешать, вынести `bundle.zip` из бинарника в ресурсы `.app`.
+* Подпись Android: `android/keystore/homecraft.jks` + `android/keystore.properties` (оба вне репозитория). Без них соберётся debug-вариант, который нельзя обновлять поверх релиза. Ключ менять нельзя — иначе обновление потребует переустановки.
+* Windows-сборка **не проверена на реальной Windows** (на Mac нет ни Windows, ни Wine): проверены только компиляция и структура PE. Ошибки искать в `%LOCALAPPDATA%\HomecraftLauncher\minecraft.log` и `neoforge-install.log`.
+* Android-сборка **не проверена на живом устройстве** (`adb devices` пуст): установка — `adb install -r dist/android/Homecraft.apk`, запуск — `adb shell am start -n ru.p7z.homecraft.companion/.MainActivity`, скриншот — `adb exec-out screencap -p > /tmp/hc.png`.
+* Первый запуск требует интернета: Java + клиент + ресурсы ≈ 600 МБ. Повторный запуск берёт проверенные файлы из кэша по SHA-1.
+* EXE/DMG/APK не подписаны доверенными ключами: SmartScreen, Gatekeeper и «неизвестный источник» на Android предупредят.
+* Microsoft-вход не реализован — сервер работает по нику (`online-mode=false`).
+* На Android часть клиентских модов (Sodium) нестабильна, память — не больше 4 ГБ.
+
+## Решения
+
+* **2026-11-29** — Windows-лаунчер переписан с нуля (прежняя версия от 19 ноября признана неудачной, её код удалён). Основа — мак-логика: ник → регион → память → «Играть».
+* **2026-11-29** — Android сделан как приложение-компаньон (вариант B), а не форк PojavLauncher и не Geyser/Bedrock: полный Java-клиент на телефоне всё равно требует PojavLauncher, а форк тянул бы NDK, GPLv3-обязательства и ~200 МБ APK.
+* **2026-11-29** — сборка macOS починена: теги сборки и `build-mac.sh`, который ссылался на несуществующий файл.
+* **2026-11-29** — в приложении найден и исправлен баг: `trim()` на каждом фрагменте MOTD съедал пробелы («Homecraft| …»). Исправлено, APK в релизе перезалит.
+
+## Правила работы
+
+* Не хранить в этом файле пароли и токены; пароль keystore — только в `android/keystore.properties`.
+* Пользователь тестирует сборки сам на трёх платформах — правки делать по его логам и скриншотам, не «по предположениям».
+* Не ломать рабочую мак-часть ради улучшений Windows/Android; движок общий, изменения в `launcher.go` проверять на всех трёх сборках.
+* При смене решений дописывать раздел «Решения» с датой.
