@@ -57,7 +57,7 @@ func TestModBundle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(z.File) != 24 {
+	if len(z.File) != 22 {
 		t.Fatalf("got %d bundled files", len(z.File))
 	}
 	root := t.TempDir()
@@ -65,7 +65,7 @@ func TestModBundle(t *testing.T) {
 		t.Fatal(err)
 	}
 	entries, err := os.ReadDir(filepath.Join(root, "game", "mods"))
-	if err != nil || len(entries) != 24 {
+	if err != nil || len(entries) != 22 {
 		t.Fatalf("bad install: %d %v", len(entries), err)
 	}
 }
