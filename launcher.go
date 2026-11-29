@@ -1,3 +1,5 @@
+//go:build !macsetup
+
 package main
 
 import (

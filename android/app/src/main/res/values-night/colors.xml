@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#7CC78B</color>
+    <color name="background">#111413</color>
+    <color name="panel">#1B201D</color>
+    <color name="panelStroke">#2B322E</color>
+    <color name="address">#161B18</color>
+    <color name="textPrimary">#E7EDE8</color>
+    <color name="textSecondary">#9FAEA6</color>
+    <color name="error">#FF8A80</color>
+</resources>

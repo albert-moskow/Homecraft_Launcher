@@ -1,3 +1,5 @@
+//go:build darwin && !macsetup
+
 package main
 
 import (
@@ -101,10 +103,10 @@ func installMacLauncher(root string) error {
 	if err != nil {
 		return err
 	}
-	if _,err=os.Stat(filepath.Join(filepath.Dir(app),"..","Resources","Homecraft Launcher.applescript"));err!=nil {
-		bundle:=filepath.Dir(filepath.Dir(filepath.Dir(app)))
-		source:=filepath.Join(bundle,"Resources","Homecraft Launcher.applescript")
-		return exec.Command("/usr/bin/open",source,"--args","--install").Start()
+	if _, err = os.Stat(filepath.Join(filepath.Dir(app), "..", "Resources", "Homecraft Launcher.applescript")); err != nil {
+		bundle := filepath.Dir(filepath.Dir(filepath.Dir(app)))
+		source := filepath.Join(bundle, "Resources", "Homecraft Launcher.applescript")
+		return exec.Command("/usr/bin/open", source, "--args", "--install").Start()
 	}
 	engine := filepath.Join(root, "HomecraftEngine")
 	if err = copyFile(app, engine, 0700); err != nil {
@@ -115,8 +117,12 @@ func installMacLauncher(root string) error {
 	if err = os.MkdirAll(filepath.Join(target, "Contents", "MacOS"), 0755); err != nil {
 		return err
 	}
-	if err=os.RemoveAll(target);err!=nil{return err}
-	if err=os.MkdirAll(filepath.Join(target,"Contents","MacOS"),0755);err!=nil{return err}
+	if err = os.RemoveAll(target); err != nil {
+		return err
+	}
+	if err = os.MkdirAll(filepath.Join(target, "Contents", "MacOS"), 0755); err != nil {
+		return err
+	}
 	executable := filepath.Join(target, "Contents", "MacOS", "HomecraftLauncher")
 	if err = copyFile(app, executable, 0755); err != nil {
 		return err

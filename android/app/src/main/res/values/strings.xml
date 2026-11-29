@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Homecraft</string>
+    <string name="app_title">HOMECRAFT</string>
+    <string name="app_subtitle">Minecraft 1.21.1 · NeoForge 21.1.267 · сервер друзей</string>
+
+    <string name="section_player">Игрок</string>
+    <string name="nick_hint_placeholder">Твой ник</string>
+    <string name="nick_hint">3–16 символов: A–Z, цифры, _. Тот же ник, что и раньше.</string>
+    <string name="nick_invalid">Ник не подходит: нужны 3–16 символов A–Z, цифры или _.</string>
+    <string name="copy_nick">Скопировать ник</string>
+
+    <string name="section_server">Сервер</string>
+    <string name="region_ru">Из РФ — напрямую</string>
+    <string name="region_world">Не из РФ — международный адрес</string>
+    <string name="copy_address">Скопировать адрес</string>
+    <string name="check_server">Проверить сервер</string>
+    <string name="status_idle">Проверка покажет, включён ли сервер и сколько сейчас игроков.</string>
+    <string name="status_checking">Проверяю сервер…</string>
+    <string name="status_online">Онлайн: %1$d из %2$d · версия %3$s\n%4$s, порт %5$d</string>
+    <string name="status_offline">Сервер не отвечает: %1$s</string>
+    <string name="millida_link">Проверить адрес на millida.net →</string>
+    <string name="copied_address">Адрес скопирован</string>
+    <string name="copied_nick">Ник скопирован</string>
+
+    <string name="section_steps">Как включиться с телефона</string>
+    <string name="steps_body">Java-версия на Android работает через PojavLauncher — он и запускает Minecraft с модами.\n\n1. Установи PojavLauncher кнопкой ниже (это не наш файл, а открытый проект).\n2. В нём создай версию 1.21.1 и выбери Java 21.\n3. Скачай установщик NeoForge 21.1.267 — он появится в «Загрузках». В PojavLauncher: «Установить JAR» → выбери этот файл → цель: созданная версия.\n4. В настройках PojavLauncher поставь свой ник и выдели 4 ГБ памяти.\n5. Запусти игру, «Сетевая игра» → «Добавить сервер» → вставь скопированный адрес. Моды сервер докачает сам при подключении.</string>
+    <string name="button_download_neoforge">Скачать установщик NeoForge 21.1.267</string>
+    <string name="button_install_pojav">Установить PojavLauncher</string>
+    <string name="button_open_pojav">Открыть PojavLauncher</string>
+    <string name="download_description">Установщик NeoForge для Minecraft 1.21.1</string>
+    <string name="download_started">Загрузка пошла: %1$s появится в «Загрузках»</string>
+    <string name="download_needs_permission">Без разрешения на запись файл не сохранить. Разреши доступ и повтори.</string>
+    <string name="download_verified">Установщик скачан и проверен — можно выбирать его в PojavLauncher.</string>
+    <string name="download_broken">Файл скачался битым. Удали его из «Загрузок» и попробуй снова.</string>
+    <string name="pojav_missing">PojavLauncher не установлен — открою страницу загрузки.</string>
+    <string name="no_browser">Не нашёл браузер на телефоне.</string>
+    <string name="footer">Windows и macOS запускают игру напрямую — этот экран нужен только для Android.</string>
+</resources>
