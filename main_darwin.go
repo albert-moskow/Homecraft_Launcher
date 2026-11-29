@@ -129,7 +129,7 @@ func installMacLauncher(root string) error {
 	}
 	plist := `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>CFBundleExecutable</key><string>HomecraftLauncher</string><key>CFBundleIdentifier</key><string>ru.p7z.homecraft.launcher</string><key>CFBundleName</key><string>Homecraft Launcher</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.0.1</string><key>LSMinimumSystemVersion</key><string>12.0</string></dict></plist>`
+<plist version="1.0"><dict><key>CFBundleExecutable</key><string>HomecraftLauncher</string><key>CFBundleIdentifier</key><string>ru.p7z.homecraft.launcher</string><key>CFBundleName</key><string>Homecraft Launcher</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.0.2</string><key>LSMinimumSystemVersion</key><string>12.0</string></dict></plist>`
 	if err = os.WriteFile(filepath.Join(target, "Contents", "Info.plist"), []byte(plist), 0644); err != nil {
 		return err
 	}

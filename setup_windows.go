@@ -86,13 +86,3 @@ if ($failed) { exit 1 }
 	}
 	return nil
 }
-
-func prepareInstalled() error {
-	unlock, err := lockRoot(root)
-	if err != nil {
-		return err
-	}
-	defer unlock()
-	_, _, _, _, err = prepare(root, func(s string) { events <- event{status: s} })
-	return err
-}

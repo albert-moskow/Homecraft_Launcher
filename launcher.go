@@ -203,6 +203,15 @@ func readJSON(path string, v any) error {
 	return json.Unmarshal(b, v)
 }
 
+// writeJSON сохраняет настройки атомарно, чтобы не оставить битый файл при сбое.
+func writeJSON(path string, v any) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	return atomicFile(path, func(w io.Writer) error { _, e := w.Write(b); return e })
+}
+
 func dl(root, path string, a artifact) download {
 	return download{filepath.Join(root, filepath.FromSlash(path)), a.URL, a.SHA1, a.Size}
 }
@@ -556,6 +565,19 @@ func installMods(root string) error {
 	// Моды, которые раньше были в комплекте, а теперь удалены: без явной чистки
 	// они остаются в game/mods и вызывают кик «missing on the server side».
 	// AutoModpack-моды не трогаем — их раздаёт сервер при подключении.
+	return unpack(z.File, game, func(name string) string {
+		if strings.HasPrefix(name, "mods/") && strings.Count(name, "/") == 1 && strings.HasSuffix(name, ".jar") {
+			return name
+		}
+		return ""
+	})
+}
+
+// cleanupRemovedMods удаляет JAR, исключённые из комплекта. Выполняется при
+// каждом запуске независимо от stamp бандла: stamp могли записать старые
+// версии лаунчера, у которых этой чистки ещё не было.
+func cleanupRemovedMods(root string) error {
+	game := filepath.Join(root, "game")
 	for _, gone := range []string{
 		"sable-neoforge-1.21.1-2.0.6.jar",
 		"sable-companion-common-1.21.1-1.6.0.jar",
@@ -565,12 +587,7 @@ func installMods(root string) error {
 			return err
 		}
 	}
-	return unpack(z.File, game, func(name string) string {
-		if strings.HasPrefix(name, "mods/") && strings.Count(name, "/") == 1 && strings.HasSuffix(name, ".jar") {
-			return name
-		}
-		return ""
-	})
+	return nil
 }
 
 func play(root, user, address, memory string, status func(string)) error {
@@ -586,11 +603,8 @@ func play(root, user, address, memory string, status func(string)) error {
 	if err := os.MkdirAll(root, 0700); err != nil {
 		return err
 	}
-	lock, err := lockRoot(root)
-	if err != nil {
-		return err
-	}
-	defer lock()
+	// Лок уже взят в точке входа (--play/--prepare); здесь он не нужен:
+	// повторный захват в том же процессе на Windows даёт sharing violation.
 	osName := "windows"
 	if runtime.GOOS == "darwin" {
 		osName = "osx"
@@ -631,6 +645,10 @@ func prepare(root string, status func(string)) (java string, vanilla, modded ver
 	}
 	stamp := filepath.Join(root, "game", ".homecraft-bundle")
 	sum := fmt.Sprintf("%x", sha256.Sum256(bundle))
+	// Чистка устаревших модов обязательна при каждом запуске, до проверки stamp.
+	if err = cleanupRemovedMods(root); err != nil {
+		return
+	}
 	old, _ := os.ReadFile(stamp)
 	if string(old) != sum {
 		status("Установка модов Homecraft…")

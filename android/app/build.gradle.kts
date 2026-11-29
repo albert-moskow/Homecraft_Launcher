@@ -23,7 +23,7 @@ android {
         minSdk = 26 // PojavLauncher требует Android 8.0+, младше смысла нет
         targetSdk = 35
         versionCode = 2
-        versionName = "1.0.1"
+        versionName = "1.0.2"
     }
 
     signingConfigs {
