@@ -51,7 +51,8 @@ Java Edition на телефоне запускает не наше прилож
 ## Проверки
 
 ```sh
-go test ./...                                   # движок и снимок модов
+go test ./...                                   # движок, валидация входа, снимок модов
+(cd android && ./gradlew testDebugUnitTest)      # протокол проверки сервера на JVM
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-H=windowsgui -s -w' -o dist/HomecraftLauncher.exe .
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-H=windowsgui -s -w -X main.setupBuild=yes' -o dist/HomecraftSetup.exe .
 bash build-mac.sh
