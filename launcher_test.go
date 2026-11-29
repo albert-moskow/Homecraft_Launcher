@@ -30,6 +30,28 @@ func TestJavaArchivePlatforms(t *testing.T) {
 	}
 }
 
+// Проверки входа выполняются до любых сетевых запросов, поэтому их можно
+// тестировать на любой машине.
+func TestPlayValidation(t *testing.T) {
+	root := t.TempDir()
+	cases := []struct{ user, address, ram, want string }{
+		{"", server, "4", "Ник"},
+		{"ab", server, "4", "Ник"},
+		{"nick name", server, "4", "Ник"},
+		{"nick-name", server, "4", "Ник"},
+		{"Nick_123", "", "4", "адрес"},
+		{"Nick_123", "home craft", "4", "адрес"},
+		{"Nick_123", server, "5", "память"},
+		{"Nick_123", server, "0", "память"},
+	}
+	for _, c := range cases {
+		err := play(root, c.user, c.address, c.ram, func(string) {})
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("play(%q,%q,%q) = %v, ожидалась ошибка про %q", c.user, c.address, c.ram, err, c.want)
+		}
+	}
+}
+
 func TestModBundle(t *testing.T) {
 	z, err := zip.NewReader(bytes.NewReader(bundle), int64(len(bundle)))
 	if err != nil {
