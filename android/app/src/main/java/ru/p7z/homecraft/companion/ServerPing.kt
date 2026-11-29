@@ -194,15 +194,20 @@ object ServerPing {
         return payload.copyOfRange(start, end).decodeToString()
     }
 
-    private fun motd(description: Any?): String = when (description) {
+    private fun motd(description: Any?): String =
+        rawMotd(description).replace(Regex("§[0-9a-zA-Z]"), "").trim()
+
+    // Склейка фрагментов MOTD без обрезки пробелов: пробел между «Homecraft» и «|»
+    // принадлежит тексту, а не форматированию. Обрезаем только итоговую строку.
+    private fun rawMotd(description: Any?): String = when (description) {
         is String -> description
         is JSONObject -> buildString {
             append(description.optString("text"))
             val extra = description.optJSONArray("extra")
             if (extra != null) {
-                for (i in 0 until extra.length()) append(motd(extra.opt(i)))
+                for (i in 0 until extra.length()) append(rawMotd(extra.opt(i)))
             }
         }
         else -> ""
-    }.replace(Regex("§[0-9a-zA-Z]"), "").trim()
+    }
 }
