@@ -426,7 +426,7 @@ func main() {
 
 	// Заголовок и подзаголовок.
 	control("STATIC", "HOMECRAFT", 0, 0, 24, 22, 300, 22, 0, fontBold)
-	control("STATIC", "Minecraft 1.21.1  ·  NeoForge 21.1.267", 0, ssNoPrefix, 24, 46, 300, 18, 0, fontSmall)
+	control("STATIC", "Minecraft 1.21.1  ·  NeoForge 21.1.268", 0, ssNoPrefix, 24, 46, 300, 18, 0, fontSmall)
 
 	// Группа «Игрок».
 	control("BUTTON", "Игрок", 0, bsGroup, 24, 72, 432, 62, 0, fontBody)

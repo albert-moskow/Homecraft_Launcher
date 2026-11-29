@@ -35,10 +35,10 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val ADDRESS_RU = "homecraft.p7z.ru"
         private const val ADDRESS_WORLD = "vivo-figurine.tun.ply.gg"
-        private const val NEOFORGE_VERSION = "21.1.267"
+        private const val NEOFORGE_VERSION = "21.1.268"
         private const val NEOFORGE_URL =
             "https://maven.neoforged.net/releases/net/neoforged/neoforge/$NEOFORGE_VERSION/neoforge-$NEOFORGE_VERSION-installer.jar"
-        private const val NEOFORGE_SHA1 = "4565232f0bf231d0edfe512b949664dc5ff88fd8"
+        private const val NEOFORGE_SHA1 = "616fbe33217edd12e7a74b0264176efa831a1cdd"
         private const val NEOFORGE_FILE = "neoforge-$NEOFORGE_VERSION-installer.jar"
         private const val POJAV_PACKAGE = "net.kdt.pojavlaunch"
         private const val POJAV_URL = "https://github.com/PojavLauncherTeam/PojavLauncher/releases/latest"

@@ -31,7 +31,7 @@ var bundle []byte
 
 const (
 	mc               = "1.21.1"
-	neo              = "21.1.267"
+	neo              = "21.1.268"
 	neoID            = "neoforge-" + neo
 	server           = "homecraft.p7z.ru"
 	serverWorld      = "vivo-figurine.tun.ply.gg"
@@ -400,7 +400,7 @@ func setup(root, java, osName, arch string, status func(string)) (version, versi
 	if err := fetch(dl(vdir, mc+".jar", client)); err != nil {
 		return vanilla, modded, nil, err
 	}
-	status("Установка NeoForge 21.1.267…")
+	status("Установка NeoForge 21.1.268…")
 	neoJSON := filepath.Join(root, "versions", neoID, neoID+".json")
 	marker := filepath.Join(root, "versions", neoID, "homecraft-installed")
 	if _, err := os.Stat(marker); err != nil || readJSON(neoJSON, &modded) != nil {
