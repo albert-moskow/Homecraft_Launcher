@@ -37,7 +37,7 @@ const (
 	serverWorld      = "vivo-figurine.tun.ply.gg"
 	legacyServer     = "192.168.1.149:25565"
 	statusURL        = "https://millida.net/tools/status-servera"
-	installerHash    = "4565232f0bf231d0edfe512b949664dc5ff88fd8"
+	installerHash    = "616fbe33217edd12e7a74b0264176efa831a1cdd"
 	macJavaArmURL    = "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_aarch64_mac_hotspot_21.0.13.1_2.tar.gz"
 	macJavaArmHash   = "848feb1906c7de79de4f8391636042193fbd46eff86e26299506c4656f62c260"
 	macJavaIntelURL  = "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jre_x64_mac_hotspot_21.0.13_9.tar.gz"

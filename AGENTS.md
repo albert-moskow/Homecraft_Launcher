@@ -79,3 +79,5 @@ bash build-android.sh                       # dist/android/Homecraft.apk
 Исправлено: клиент ставит NeoForge 21.1.268 (launcher.go, Android `MainActivity.kt`, SHA1 `616fbe33217edd12e7a74b0264176efa831a1cdd`), все сборки в релизе v1.0.0 перезалиты.
 
 **Грабли на будущее:** образ itzg при рестарте может молча подтянуть более новый патч NeoForge — версии клиента в лаунчере и сервера надо сверять при любом inexplicable кике в фазе configuration.
+
+* **Грабля №2 (29.11):** при смене `neo` в `launcher.go` нужно менять и `installerHash` (SHA-1 установщика с maven.neoforged.net, файл `*.jar.sha1`) — иначе лаунчер качает правильный файл и отвергает его («download checksum or length mismatch»). Проверено на практике 29.11.
