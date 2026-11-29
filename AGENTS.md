@@ -102,3 +102,11 @@ Windows-интерфейс переписан по образцу macOS: диа�
 **Грабли №5 (29.11):** sshd на этой машине не работает ни службой (1067), ни через schtasks; работает только ручной запуск `& 'C:\Windows\System32\OpenSSH\sshd.exe' -E <log>` в консоли пользователя. Процессы, запущенные через SSH-сессию, умирают при разрыве — долгоживущие GUI-программы запускать через `schtasks /create /tn ... /run` (задача «HomecraftTest» на `C:\Users\pc\launcher-test.exe`). Эмуляция кликов — `win-click.ps1 -id <ID>` (WM_COMMAND), перечисление контролов — `win-controls.ps1`.
 
 AutoModpack при смене набора модов показывает своё окно «Restart your game!» и ждёт перезапуска игры — это норма, второй запуск проходит без окна.
+
+## 2026-11-30 — релиз v1.0.3: дизайн HomeCraft.app
+
+Эталон дизайна — `~/Downloads/HomeCraft.app` (SwiftUI v1.6.9, из репо `albert-moskow/Homecraft`, декомпилирован: LauncherModel, ServerRoute.Probe с пингами, CustomMods, VersionMeta; исходников нет — бинарь стрипнут).
+
+- **Mac:** в релиз залит `HomeCraft-macOS.dmg` с этим самым `.app` как есть (v1.6.9). Внимание: его движок качает модпак из `albert-moskow/Homecraft` (pack.json, NeoForge 21.1.267 в pack.json на момент заливки!) — при кике «Incompatible client» обновить pack.json в том репо.
+- **Windows:** `main_windows.go` переписан в третьей раз — одно тёмное окно 900x552, вся отрисовка GDI+ (куб из `cube.png` через go:embed, градиентная «Играть», пилюли, лог-панель, автопинг TCP 25565, выбор сервера по отклику). **На реальной машине не проверен** — sshd упал до теста; движок (--play/--prepare/lock/setup) не менялся. Риг для проверки: schtasks «HomecraftTest» + клики по координатам (кнопки теперь не WM_COMMAND, а хит-тест в wndProc: play 330,250 240x56; settings 748,22 132x30; log 758,504 122x28 — логические пиксели).
+- **Android:** только версия 1.0.3, дизайн не менялся.
