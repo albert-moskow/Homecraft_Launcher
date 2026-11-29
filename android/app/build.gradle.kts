@@ -22,8 +22,8 @@ android {
         applicationId = "ru.p7z.homecraft.companion"
         minSdk = 26 // PojavLauncher требует Android 8.0+, младше смысла нет
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     signingConfigs {

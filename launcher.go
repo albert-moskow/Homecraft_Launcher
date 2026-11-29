@@ -553,6 +553,18 @@ func installMods(root string) error {
 		return err
 	}
 	game := filepath.Join(root, "game")
+	// Моды, которые раньше были в комплекте, а теперь удалены: без явной чистки
+	// они остаются в game/mods и вызывают кик «missing on the server side».
+	// AutoModpack-моды не трогаем — их раздаёт сервер при подключении.
+	for _, gone := range []string{
+		"sable-neoforge-1.21.1-2.0.6.jar",
+		"sable-companion-common-1.21.1-1.6.0.jar",
+		"let_it_walk-0.1.5.jar",
+	} {
+		if err := os.Remove(filepath.Join(game, "mods", gone)); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
 	return unpack(z.File, game, func(name string) string {
 		if strings.HasPrefix(name, "mods/") && strings.Count(name, "/") == 1 && strings.HasSuffix(name, ".jar") {
 			return name
