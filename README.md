@@ -4,9 +4,19 @@
 
 | Платформа | Что получает игрок | Файл |
 |---|---|---|
-| Windows 10/11 x64 | Свой лаунчер: ник, регион, память → «Играть». Java, клиент и моды скачивает сам | `dist/HomecraftSetup.exe` |
-| macOS 12+ (Apple Silicon и Intel) | То же самое, нативные диалоги | `dist/macos/HomecraftSetup.dmg` |
-| Android 8+ | Приложение-компаньон: ник, регион, проверка сервера, установщик NeoForge, запуск PojavLauncher | `dist/android/Homecraft.apk` |
+| Windows 10/11 x64 | Свой лаунчер: ник, регион, память → «Играть». Java, клиент и моды скачивает сам | `HomecraftSetup.exe` |
+| macOS 12+ (Apple Silicon и Intel) | То же самое, нативные диалоги | `HomecraftSetup.dmg` |
+| Android 8+ | Приложение-компаньон: ник, регион, проверка сервера, установщик NeoForge, запуск PojavLauncher | `Homecraft.apk` |
+
+## Скачать
+
+Готовые файлы — в [последнем релизе](../../releases/latest), рядом с каждым лежит `.sha256`:
+
+* Windows: `HomecraftSetup.exe` (установка и первый запуск) или `HomecraftLauncher.exe` (без установки);
+* Android: `Homecraft.apk`;
+* macOS: `HomecraftSetup.dmg`.
+
+Сборка из исходников описана в конце файла; для неё нужен `bundle.zip` со снимком модов (118 МБ, в репозиторий не входит — см. «Проверки»).
 
 ## Windows
 
