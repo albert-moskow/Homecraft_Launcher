@@ -592,12 +592,15 @@ func loadPack() (modPack, error) {
 			p.MinecraftVersion, p.NeoForgeVersion, mc, neo)
 	}
 	for _, f := range p.Files {
-		if !filepath.IsLocal(filepath.FromSlash(f.Path)) || strings.ContainsAny(f.Path, `\:`) ||
-			path.Dir(f.Path) != "mods" || path.Ext(f.Path) != ".jar" {
+		dir, base := path.Dir(f.Path), path.Base(f.Path)
+		allowed := (dir == "mods" && strings.HasSuffix(base, ".jar")) ||
+			(dir == "resourcepacks" && strings.HasSuffix(base, ".zip")) ||
+			(dir == "." && base == "servers.dat")
+		if !filepath.IsLocal(filepath.FromSlash(f.Path)) || strings.ContainsAny(f.Path, `\:`) || !allowed {
 			return p, fmt.Errorf("unsafe pack entry: %q", f.Path)
 		}
 		// Правило проекта: AutoModpack в PC-сборке запрещён.
-		if strings.Contains(strings.ToLower(f.Path), "automodpack") {
+		if strings.Contains(strings.ToLower(base), "automodpack") {
 			return p, fmt.Errorf("AutoModpack jar в pack.json запрещён: %q", f.Path)
 		}
 	}
