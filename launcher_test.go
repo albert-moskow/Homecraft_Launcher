@@ -57,16 +57,23 @@ func TestModBundle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(z.File) != 22 {
-		t.Fatalf("got %d bundled files", len(z.File))
+	// Правило проекта: AutoModpack в PC-сборке запрещён (ни bootstrap-JAR,
+	// ни его моды) — бандл это серверный снимок mods.
+	for _, f := range z.File {
+		if strings.Contains(strings.ToLower(f.Name), "automodpack") {
+			t.Errorf("AutoModpack jar в bundle.zip запрещён: %s", f.Name)
+		}
+	}
+	if len(z.File) == 0 {
+		t.Fatal("bundle.zip пустой")
 	}
 	root := t.TempDir()
 	if err = installMods(root); err != nil {
 		t.Fatal(err)
 	}
 	entries, err := os.ReadDir(filepath.Join(root, "game", "mods"))
-	if err != nil || len(entries) != 22 {
-		t.Fatalf("bad install: %d %v", len(entries), err)
+	if err != nil || len(entries) != len(z.File) {
+		t.Fatalf("bad install: %d (want %d) %v", len(entries), len(z.File), err)
 	}
 }
 

@@ -1,36 +1,37 @@
-"""Export the client jars listed in AutoModpack's manifest to stdout."""
+"""Export the server's mods (a snapshot for the launcher bundle) to stdout.
 
-import hashlib
+Правило проекта: AutoModpack в клиентском bundle быть не должно — ни его
+bootstrap-JAR, ни моды из его manifest. Клиент получает ровно тот набор,
+что лежит в mods на сервере; любые другие источники запрещены.
+
+Запускать в ~/mc/data на сервере: python3 export_pack.py > bundle.new.zip
+"""
+
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import sys
 import zipfile
 
+MANIFEST = Path(".neoforge-manifest.json")
+NEOFORGE_VERSION = "21.1.268"
+
 
 def main():
-    manifest = json.loads(Path("automodpack/host-modpack/automodpack-content.json").read_bytes())
-    if (manifest["mcVersion"], manifest["loader"], manifest["loaderVersion"]) != (
-        "1.21.1", "neoforge", "21.1.267"
-    ):
-        raise ValueError("Unexpected Minecraft/NeoForge version; update the launcher first")
+    forge = json.loads(MANIFEST.read_bytes())["forgeVersion"]
+    if forge != NEOFORGE_VERSION:
+        raise ValueError(f"Server NeoForge is {forge}; update the launcher first")
 
     paths = {}
-    for record in manifest["list"]:
-        path = PurePosixPath(record["file"].lstrip("/"))
-        if len(path.parts) != 2 or path.parts[0] != "mods" or path.suffix != ".jar" or any(
-            c in path.name for c in "\\:"
-        ):
-            raise ValueError(f"Unexpected client entry: {path}")
-        candidates = [Path(path), Path("automodpack/host-modpack/main") / path]
-        paths[path.as_posix()] = next(
-            f for f in candidates if f.is_file() and hashlib.sha1(f.read_bytes()).hexdigest() == record["sha1"]
-        )
+    for source in sorted(Path("mods").glob("*.jar")):
+        if "automodpack" in source.name.lower():
+            raise ValueError(f"AutoModpack jar в mods не ожидается: {source}")
+        paths[source.name] = source
+    if not paths:
+        raise ValueError("в ./mods нет JAR — снимок пустой, отменено")
 
-    (bootstrap,) = Path("mods").glob("automodpack-*.jar")
-    paths[bootstrap.as_posix()] = bootstrap
     with zipfile.ZipFile(sys.stdout.buffer, "w", zipfile.ZIP_STORED) as archive:
         for name, source in paths.items():
-            archive.write(source, name)
+            archive.write(source, f"mods/{name}")
     print(f"{len(paths)} mods exported", file=sys.stderr)
 
 
