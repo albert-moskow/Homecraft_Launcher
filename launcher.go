@@ -4,11 +4,9 @@ package main
 
 import (
 	"archive/zip"
-	"bytes"
 	"crypto/md5"
 	"crypto/sha1"
 	"crypto/sha256"
-	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -18,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -25,9 +24,6 @@ import (
 	"sync"
 	"time"
 )
-
-//go:embed bundle.zip
-var bundle []byte
 
 const (
 	mc               = "1.21.1"
@@ -45,6 +41,9 @@ const (
 	javaURL          = "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jre_x64_windows_hotspot_21.0.13_9.zip"
 	javaHash         = "2332c0b4cff6bed722da3567c91d5e47568bcba863fa4945d0a8d6fc76158628"
 )
+
+// packURL — var (а не const), чтобы тесты подменяли адрес pack.json.
+var packURL = "https://raw.githubusercontent.com/albert-moskow/Homecraft/main/pack.json"
 
 type artifact struct {
 	URL, SHA1, Path, ID string
@@ -556,43 +555,87 @@ func gameArgs(root, user, address, memory, osName, arch string, vanilla, modded 
 	return args, nil
 }
 
-func installMods(root string) error {
-	z, err := zip.NewReader(bytes.NewReader(bundle), int64(len(bundle)))
-	if err != nil {
-		return err
-	}
-	game := filepath.Join(root, "game")
-	// Моды, которые раньше были в комплекте, а теперь удалены: без явной чистки
-	// они остаются в game/mods и вызывают кик «missing on the server side».
-	// В бандле только серверный снимок mods: AutoModpack в PC-сборке запрещён.
-	return unpack(z.File, game, func(name string) string {
-		if strings.HasPrefix(name, "mods/") && strings.Count(name, "/") == 1 && strings.HasSuffix(name, ".jar") {
-			return name
-		}
-		return ""
-	})
+// modPack — содержимое pack.json из репозитория albert-moskow/Homecraft.
+// Архитектура (notessa, решение 2026-12-03): ПК-лаунчер не носит моды в себе,
+// а докачивает их из репозитория; AutoModpack используется только на Android.
+type modPack struct {
+	Version          string `json:"version"`
+	MinecraftVersion string `json:"minecraftVersion"`
+	NeoForgeVersion  string `json:"neoForgeVersion"`
+	Files            []struct {
+		Path string `json:"path"`
+		URL  string `json:"url"`
+		SHA1 string `json:"sha1"`
+		Size int64  `json:"size"`
+	} `json:"files"`
 }
 
-// cleanupRemovedMods удаляет JAR, исключённые из комплекта. Выполняется при
-// каждом запуске независимо от stamp бандла: stamp могли записать старые
-// версии лаунчера, у которых этой чистки ещё не было.
-func cleanupRemovedMods(root string) error {
-	game := filepath.Join(root, "game")
-	// AutoModpack исключён из PC-сборки: у игроков, поставивших старые версии
-	// лаунчера, bootstrap-JAR остаётся в game/mods — вычищаем при каждом запуске.
-	stale, err := filepath.Glob(filepath.Join(game, "mods", "automodpack-*.jar"))
+func loadPack() (modPack, error) {
+	var p modPack
+	r, err := httpClient.Get(packURL)
+	if err != nil {
+		return p, err
+	}
+	defer r.Body.Close()
+	if r.StatusCode != 200 {
+		return p, fmt.Errorf("pack.json: HTTP %d", r.StatusCode)
+	}
+	b, err := io.ReadAll(io.LimitReader(r.Body, 10<<20))
+	if err != nil {
+		return p, err
+	}
+	if err = json.Unmarshal(b, &p); err != nil {
+		return p, fmt.Errorf("pack.json: %w", err)
+	}
+	if p.MinecraftVersion != mc || p.NeoForgeVersion != neo {
+		return p, fmt.Errorf("pack.json рассчитан на %s + NeoForge %s, лаунчер ставит %s + %s — обновите pack.json в репозитории Homecraft",
+			p.MinecraftVersion, p.NeoForgeVersion, mc, neo)
+	}
+	for _, f := range p.Files {
+		if !filepath.IsLocal(filepath.FromSlash(f.Path)) || strings.ContainsAny(f.Path, `\:`) ||
+			path.Dir(f.Path) != "mods" || path.Ext(f.Path) != ".jar" {
+			return p, fmt.Errorf("unsafe pack entry: %q", f.Path)
+		}
+		// Правило проекта: AutoModpack в PC-сборке запрещён.
+		if strings.Contains(strings.ToLower(f.Path), "automodpack") {
+			return p, fmt.Errorf("AutoModpack jar в pack.json запрещён: %q", f.Path)
+		}
+	}
+	return p, nil
+}
+
+// syncMods приводит game/mods к состоянию pack.json: докачивает отсутствующие
+// и изменившиеся JAR (по SHA-1), удаляет всё лишнее — в том числе AutoModpack
+// и моды из старых комплектов (Sable, Let it Walk).
+func syncMods(root string, status func(string)) error {
+	p, err := loadPack()
 	if err != nil {
 		return err
 	}
-	gone := []string{
-		"sable-neoforge-1.21.1-2.0.6.jar",
-		"sable-companion-common-1.21.1-1.6.0.jar",
-		"let_it_walk-0.1.5.jar",
+	var jobs []download
+	listed := map[string]bool{}
+	for _, f := range p.Files {
+		listed[path.Base(f.Path)] = true
+		target := filepath.Join(root, "game", filepath.FromSlash(f.Path))
+		if !validFile(target, f.SHA1) {
+			jobs = append(jobs, download{Path: target, URL: f.URL, Hash: f.SHA1, Size: f.Size})
+		}
 	}
-	for _, name := range gone {
-		stale = append(stale, filepath.Join(game, "mods", name))
+	if len(jobs) > 0 {
+		status(fmt.Sprintf("Моды: скачать %d из %d…", len(jobs), len(p.Files)))
+		if err = downloadAll(jobs); err != nil {
+			return err
+		}
+	}
+	mods := filepath.Join(root, "game", "mods")
+	stale, err := filepath.Glob(filepath.Join(mods, "*.jar"))
+	if err != nil {
+		return err
 	}
 	for _, p := range stale {
+		if listed[path.Base(p)] {
+			continue
+		}
 		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
 			return err
 		}
@@ -653,21 +696,10 @@ func prepare(root string, status func(string)) (java string, vanilla, modded ver
 	if err != nil {
 		return
 	}
-	stamp := filepath.Join(root, "game", ".homecraft-bundle")
-	sum := fmt.Sprintf("%x", sha256.Sum256(bundle))
-	// Чистка устаревших модов обязательна при каждом запуске, до проверки stamp.
-	if err = cleanupRemovedMods(root); err != nil {
+	// Моды сверяются с pack.json при каждом запуске: докачивается только
+	// изменившееся, лишнее (AutoModpack из старых сборок) удаляется.
+	if err = syncMods(root, status); err != nil {
 		return
-	}
-	old, _ := os.ReadFile(stamp)
-	if string(old) != sum {
-		status("Установка модов Homecraft…")
-		if err = installMods(root); err != nil {
-			return
-		}
-		if err = os.WriteFile(stamp, []byte(sum), 0600); err != nil {
-			return
-		}
 	}
 	return
 }

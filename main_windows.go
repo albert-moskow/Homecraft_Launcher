@@ -703,7 +703,7 @@ func paintMain(hwnd uintptr) {
 	// Лог-панель отрисована EDIT-ом; под ней футер.
 	footer := gpLoadFont(12, false)
 	defer footer.free()
-	gpText(g, footer, fmt.Sprintf("Лаунчер %s · NeoForge 21.1.268 · Модпак bundle", appVersion),
+	gpText(g, footer, fmt.Sprintf("Лаунчер %s · NeoForge 21.1.268 · моды из репозитория", appVersion),
 		rectF{float32(px(20)), float32(px(508)), float32(px(500)), float32(px(18))}, colGray)
 
 	logLabel := "Показать лог"

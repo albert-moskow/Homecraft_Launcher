@@ -1,14 +1,21 @@
 package main
 
 import (
-	"archive/zip"
 	"bytes"
 	"context"
+	"crypto/sha1"
+	"crypto/tls"
+	"encoding/hex"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -52,28 +59,153 @@ func TestPlayValidation(t *testing.T) {
 	}
 }
 
-func TestModBundle(t *testing.T) {
-	z, err := zip.NewReader(bytes.NewReader(bundle), int64(len(bundle)))
+// packTestServer поднимает локальный HTTPS-сервер с pack.json и JAR-файлами.
+func packTestServer(t *testing.T, pack modPack, jars map[string][]byte) (url string) {
+	t.Helper()
+	mux := http.NewServeMux()
+	mux.HandleFunc("/pack.json", func(w http.ResponseWriter, r *http.Request) {
+		b, err := json.Marshal(pack) // сериализация на каждый запрос: тест правит pack после старта сервера
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		w.Write(b)
+	})
+	mux.HandleFunc("/jar/", func(w http.ResponseWriter, r *http.Request) {
+		name := path.Base(r.URL.Path)
+		body, ok := jars[name]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		sum := sha1.Sum(body)
+		w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+		w.Write(body)
+		_ = sum
+	})
+	srv := httptest.NewTLSServer(mux)
+	t.Cleanup(srv.Close)
+	return srv.URL
+}
+
+func sha1sum(b []byte) string { s := sha1.Sum(b); return hex.EncodeToString(s[:]) }
+
+func syncModsWith(t *testing.T, root string, pack modPack, jars map[string][]byte) error {
+	t.Helper()
+	oldURL, oldClient := packURL, httpClient
+	base := packTestServer(t, pack, jars)
+	packURL = base + "/pack.json"
+	httpClient = srvClient(base)
+	for i := range pack.Files {
+		pack.Files[i].URL = base + "/jar/" + path.Base(pack.Files[i].Path)
+	}
+	defer func() { packURL, httpClient = oldURL, oldClient }()
+	return syncMods(root, func(string) {})
+}
+
+func srvClient(base string) *http.Client {
+	return &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}, Timeout: time.Minute}
+}
+
+func mustJars(t *testing.T, names ...string) map[string][]byte {
+	t.Helper()
+	jars := map[string][]byte{}
+	for i, n := range names {
+		jars[n] = []byte("jar-body-" + strconv.Itoa(i))
+	}
+	return jars
+}
+
+func TestSyncMods(t *testing.T) {
+	jars := mustJars(t, "sodium.jar", "modernfix.jar")
+	pack := modPack{Version: "t", MinecraftVersion: mc, NeoForgeVersion: neo}
+	for _, name := range []string{"sodium.jar", "modernfix.jar"} {
+		pack.Files = append(pack.Files, struct {
+			Path string `json:"path"`
+			URL  string `json:"url"`
+			SHA1 string `json:"sha1"`
+			Size int64  `json:"size"`
+		}{Path: "mods/" + name, SHA1: sha1sum(jars[name]), Size: int64(len(jars[name]))})
+	}
+	root := t.TempDir()
+	if err := syncModsWith(t, root, pack, jars); err != nil {
+		t.Fatal(err)
+	}
+	mods := filepath.Join(root, "game", "mods")
+	for _, name := range []string{"sodium.jar", "modernfix.jar"} {
+		b, err := os.ReadFile(filepath.Join(mods, name))
+		if err != nil || !bytes.Equal(b, jars[name]) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// Повторный запуск не перекачивает (файлы валидны) и не портит их.
+	if err := syncModsWith(t, root, pack, jars); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Мусор из старых комплектов (AutoModpack, Sable, Let it Walk) вычищается.
+func TestSyncModsCleansLegacy(t *testing.T) {
+	jars := mustJars(t, "sodium.jar")
+	pack := modPack{Version: "t", MinecraftVersion: mc, NeoForgeVersion: neo}
+	pack.Files = append(pack.Files, struct {
+		Path string `json:"path"`
+		URL  string `json:"url"`
+		SHA1 string `json:"sha1"`
+		Size int64  `json:"size"`
+	}{Path: "mods/sodium.jar", SHA1: sha1sum(jars["sodium.jar"]), Size: int64(len(jars["sodium.jar"]))})
+	root := t.TempDir()
+	mods := filepath.Join(root, "game", "mods")
+	if err := os.MkdirAll(mods, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, legacy := range []string{"automodpack-4.0.0.jar", "sable-neoforge-1.21.1-2.0.6.jar", "let_it_walk-0.1.5.jar"} {
+		if err := os.WriteFile(filepath.Join(mods, legacy), []byte("old"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := syncModsWith(t, root, pack, jars); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(mods)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Правило проекта: AutoModpack в PC-сборке запрещён (ни bootstrap-JAR,
-	// ни его моды) — бандл это серверный снимок mods.
-	for _, f := range z.File {
-		if strings.Contains(strings.ToLower(f.Name), "automodpack") {
-			t.Errorf("AutoModpack jar в bundle.zip запрещён: %s", f.Name)
-		}
+	if len(entries) != 1 || entries[0].Name() != "sodium.jar" {
+		t.Fatalf("mods after cleanup: %v", entries)
 	}
-	if len(z.File) == 0 {
-		t.Fatal("bundle.zip пустой")
-	}
+}
+
+func TestSyncModsRejects(t *testing.T) {
 	root := t.TempDir()
-	if err = installMods(root); err != nil {
-		t.Fatal(err)
+	// Несовпадение версии NeoForge — та самая грабля с серверным автообновлением.
+	pack := modPack{MinecraftVersion: mc, NeoForgeVersion: "21.1.267"}
+	if err := syncModsWith(t, root, pack, nil); err == nil {
+		t.Fatal("expected version mismatch error")
 	}
-	entries, err := os.ReadDir(filepath.Join(root, "game", "mods"))
-	if err != nil || len(entries) != len(z.File) {
-		t.Fatalf("bad install: %d (want %d) %v", len(entries), len(z.File), err)
+	// AutoModpack в pack.json запрещён.
+	jars := mustJars(t, "automodpack-4.0.0.jar")
+	pack2 := modPack{MinecraftVersion: mc, NeoForgeVersion: neo}
+	pack2.Files = append(pack2.Files, struct {
+		Path string `json:"path"`
+		URL  string `json:"url"`
+		SHA1 string `json:"sha1"`
+		Size int64  `json:"size"`
+	}{Path: "mods/automodpack-4.0.0.jar", SHA1: sha1sum(jars["automodpack-4.0.0.jar"]), Size: 1})
+	if err := syncModsWith(t, root, pack2, jars); err == nil || !strings.Contains(err.Error(), "запрещён") {
+		t.Fatalf("automodpack not rejected: %v", err)
+	}
+	// Путь вне mods/ отклоняется.
+	jars3 := mustJars(t, "evil.jar")
+	pack3 := modPack{MinecraftVersion: mc, NeoForgeVersion: neo}
+	pack3.Files = append(pack3.Files, struct {
+		Path string `json:"path"`
+		URL  string `json:"url"`
+		SHA1 string `json:"sha1"`
+		Size int64  `json:"size"`
+	}{Path: "bin/evil.jar", SHA1: sha1sum(jars3["evil.jar"]), Size: 1})
+	if err := syncModsWith(t, root, pack3, jars3); err == nil {
+		t.Fatal("unsafe path not rejected")
 	}
 }
 
@@ -97,7 +229,7 @@ func TestClientSetup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = installMods(root); err != nil {
+	if err = syncMods(root, func(s string) { t.Log(s) }); err != nil {
 		t.Fatal(err)
 	}
 	address := server

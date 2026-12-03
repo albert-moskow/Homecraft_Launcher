@@ -37,9 +37,6 @@ func init() {
 	if err != nil {
 		failMac(err)
 	}
-	if err = installMods(root); err != nil {
-		failMac(err)
-	}
 	a, err := gameArgs(root, "Example", "127.0.0.1:1", "4", "osx", runtime.GOARCH, vanilla, modded, libs)
 	if err != nil {
 		failMac(err)
