@@ -27,7 +27,7 @@ import (
 var cubePNG []byte
 
 const (
-	appVersion  = "1.0.3"
+	appVersion  = "1.0.4"
 	neoSubtitle = "NeoForge 1.21.1"
 	windowW     = 900
 	windowH     = 552
