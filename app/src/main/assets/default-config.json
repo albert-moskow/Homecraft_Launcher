@@ -1,0 +1,14 @@
+{
+  "addresses": [
+    {"host": "homecraft.p7z.ru", "port": 25565, "label": "Прямой IP (РФ)", "note": "Без VPN из РФ, UDP 24454 для голоса доступен"},
+    {"host": "vivo-figurine.tun.ply.gg", "port": 34050, "label": "Playit-туннель", "note": "Из других стран, UDP-голос может отсутствовать"}
+  ],
+  "selectedAddressIndex": 0,
+  "memoryMb": 2048,
+  "renderer": "GL4ES",
+  "accountMode": "OFFLINE",
+  "nickname": "Player",
+  "packUrl": "https://raw.githubusercontent.com/albert-moskow/Homecraft/main/pack.json",
+  "minecraftVersion": "1.21.1",
+  "neoforgeVersion": "21.1.268"
+}

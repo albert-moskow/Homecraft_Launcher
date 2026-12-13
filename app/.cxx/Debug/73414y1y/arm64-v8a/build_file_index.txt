@@ -1,0 +1,1 @@
+/root/homecraft-android/app/src/main/cpp/CMakeLists.txt

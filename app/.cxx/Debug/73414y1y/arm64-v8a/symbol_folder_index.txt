@@ -1,0 +1,1 @@
+/root/homecraft-android/app/build/intermediates/cxx/Debug/73414y1y/obj/arm64-v8a
