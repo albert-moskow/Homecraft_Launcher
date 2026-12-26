@@ -115,3 +115,13 @@ AutoModpack при смене набора модов показывает св�
 - **Windows:** `main_windows.go` переписан в третьей раз — одно тёмное окно 900x552, вся отрисовка GDI+ (куб из `cube.png` через go:embed, градиентная «Играть», пилюли, лог-панель, автопинг TCP 25565, выбор сервера по отклику). **На реальной машине не проверен** — sshd упал до теста; движок (--play/--prepare/lock/setup) не менялся. Риг для проверки: schtasks «HomecraftTest» + клики по координатам (кнопки теперь не WM_COMMAND, а хит-тест в wndProc: play 330,250 240x56; settings 748,22 132x30; log 758,504 122x28 — логические пиксели).
 - **Android:** только версия 1.0.3, дизайн не менялся.
 * **2026-12-04** — AutoModpack полностью исключён из PC-сборок: `export_pack.py` теперь снимает серверные `mods/*.jar` напрямую (и падает, если в них AutoModpack), `cleanupRemovedMods` вычищает `automodpack-*.jar` со старых установок, `TestModBundle` запрещает такие JAR в бандле. Android не менялся. Оптимизационные моды (Sodium, ModernFix и т.п.) входят в серверный снимок как обычные серверные/клиентские моды нужных версий.
+
+## 2026-12-27 — Mac-сборка v1.0.4 из Linux (кросс-компиляция, без Mac)
+
+Контекст: у игрока-макбука (Apple M1) клиент из `HomeCraft-macOS.dmg` (SwiftUI v1.6.9, v1.0.3) застрял на NeoForge 21.1.267 — приложение ставит NeoForge один раз и не перевыставляет его при смене `neoForgeVersion` в pack.json → кик «Incompatible client! Please use NeoForge 21.1.268», а заодно не подтянул моды 1.0.16 (TaCZ и пр.).
+
+Собрано и залито в релиз v1.0.4: **HomecraftLauncher-mac.zip** (+ .sha256, sums.txt дополнен) — универсальный движок (arm64+amd64, общий Go-код 1.0.4: NeoForge 268, моды из pack.json, корень `~/Library/Application Support/HomecraftLauncher` — свежая установка ~600 МБ, старый корень HomeCraft не трогается).
+
+Как собрано без Mac (окружение Linux): Go 1.26 → `GOOS=darwin GOARCH={arm64,amd64} CGO_ENABLED=0 go build -trimpath -ldflags='-s -w'`; универсальный бинарник склеен скриптом на python (fat Mach-O: magic 0xCAFEBABE, cputype arm64=0x100000C/sub 0, x86_64=0x10000007/sub 3, align 2^14 — `file` подтверждает оба среза); `.app` упакован python-zipfile с правами 0755/0644 (аналог `ditto -c -k`); заливка — `gh release upload v1.0.4 --clobber` на mc-server (gh авторизован там). DMG/установщик macsetup так и не собран — zip хватает, приложение ставится перетаскиванием в ~/Applications. DMG v1.0.1 и HomeCraft-macOS.dmg v1.0.3 в релизах устарели — не ссылаться на них.
+
+**Правило:** при смене `neo`/логики установки пересобирать и mac-zip, иначе мак-пользователи остаются на старой версии NeoForge.
