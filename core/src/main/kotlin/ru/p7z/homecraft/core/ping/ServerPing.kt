@@ -126,11 +126,11 @@ class ServerPing(
         )
     }
 
-    /** MOTD бывает строкой или {"text":..., "extra":[...]} — собираем плоский текст. */
+    /** MOTD бывает строкой или {"text":..., "extra":[...]} — собираем плоский текст без §-кодов. */
     private fun renderText(el: kotlinx.serialization.json.JsonElement): String {
-        return when {
-            el is kotlinx.serialization.json.JsonPrimitive -> el.content
-            el is kotlinx.serialization.json.JsonObject -> {
+        val raw = when (el) {
+            is kotlinx.serialization.json.JsonPrimitive -> el.content
+            is kotlinx.serialization.json.JsonObject -> {
                 val own = el["text"]?.let {
                     (it as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
                 } ?: ""
@@ -141,6 +141,7 @@ class ServerPing(
             }
             else -> ""
         }
+        return raw.replace(Regex("§[0-9a-fk-orA-FK-OR]"), "")
     }
 }
 

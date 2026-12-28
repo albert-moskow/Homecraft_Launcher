@@ -48,11 +48,15 @@ fun HomecraftApp(vm: LauncherViewModel) {
 
 @Composable
 private fun NavButtons(vm: LauncherViewModel) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { vm.screen.value = Screen.LOGS }) { Text("Логи") }
-        OutlinedButton(onClick = { vm.screen.value = Screen.SETTINGS }) { Text("Настройки") }
-        OutlinedButton(onClick = { vm.screen.value = Screen.HELP }) { Text("Помощь") }
-        OutlinedButton(onClick = { vm.screen.value = Screen.ABOUT }) { Text("About") }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        @Composable fun nav(label: String, target: Screen) = OutlinedButton(
+            onClick = { vm.screen.value = target },
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+        ) { Text(label, maxLines = 1, softWrap = false, fontSize = 14.sp) }
+        nav("Логи", Screen.LOGS)
+        nav("Настройки", Screen.SETTINGS)
+        nav("Помощь", Screen.HELP)
+        nav("About", Screen.ABOUT)
     }
 }
 

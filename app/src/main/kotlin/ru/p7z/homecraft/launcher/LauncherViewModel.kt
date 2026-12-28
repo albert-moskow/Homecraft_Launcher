@@ -88,26 +88,34 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Голос (Simple Voice Chat, UDP 24454): через прямой IP обычно доступен,
-     * через playit-туннель UDP может отсутствовать — предупреждение в лог, игру не роняем.
+     * Голос (Simple Voice Chat, UDP 24454). Сервер не обязан отвечать на произвольный
+     * UDP-пакет, поэтому таймаут — не признак проблемы: предупреждаем только
+     * при явной недоступности сети или для туннельного адреса (UDP там может не проходить).
+     * В любом случае игру не роняем.
      */
     private fun checkVoiceChat(addr: ServerAddress) {
-        val udpOk = try {
+        val isTunnel = addr.label.contains("туннел", ignoreCase = true) ||
+                addr.note.contains("туннел", ignoreCase = true)
+        val probe = try {
             DatagramSocket().use { s ->
                 s.soTimeout = 1000
                 s.send(DatagramPacket(byteArrayOf(0), 1, InetAddress.getByName(addr.host), 24454))
                 s.receive(DatagramPacket(ByteArray(64), 64))
-                true
+                "answered"   // ответ получен — UDP точно проходит
             }
         } catch (e: SocketTimeoutException) {
-            null // нет ответа — сервер может молчать на чужой пакет, не факт что недоступно
+            "timeout"        // нет ответа — серому пакету отвечать не обязаны
         } catch (e: Exception) {
-            false
+            "unreachable"    // сеть/порт явно недоступны
         }
-        voiceWarning.value = when (udpOk) {
-            true -> null
-            null -> "Голосовой чат: UDP-ответ не получен — возможно, туннель не пропускает UDP 24454. Голос может не работать."
-            else -> "Голосовой чат: UDP 24454 недоступен через ${addr.host} — голос не будет работать, игра продолжит работу."
+        voiceWarning.value = when {
+            probe == "answered" -> null
+            probe == "unreachable" ->
+                "Голосовой чат: UDP 24454 недоступен через ${addr.host} — голос не будет работать, игра продолжит работу."
+            isTunnel ->
+                "Голосовой чат: через playit-туннель UDP может не проходить — голос может не работать. " +
+                        "Если нужен голос, переключитесь на прямой адрес в настройках."
+            else -> null
         }.also { if (it != null) LauncherLog.log("ПРЕДУПРЕЖДЕНИЕ: $it") }
     }
 

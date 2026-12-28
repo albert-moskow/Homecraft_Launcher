@@ -71,6 +71,13 @@ class ServerPingTest {
     }
 
     @Test
+    fun `motd с цветовыми кодами - коды вычищаются`() {
+        val json = """{"version":{"name":"1.21.1"},"description":{"text":"§6Homecraft §8| §7Ламповое выживание"}}"""
+        val status = ServerPing().parseStatus(json)
+        assertEquals("Homecraft | Ламповое выживание", status.motd)
+    }
+
+    @Test
     fun `пустой статус не роняет парсер`() {
         val status = ServerPing().parseStatus("""{"version":null,"players":null}""")
         assertEquals(0, status.playersOnline)
